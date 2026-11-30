@@ -41,6 +41,16 @@ enum Feature {
   haptics('haptics'),
   keepScreenOn('screen.keepOn'),
   storage('storage'),
+
+  /// Small secrets kept encrypted on the phone (Android Keystore / iOS
+  /// Keychain). The app may set, remove and list keys but never read a
+  /// value back; a value is used only by naming its key in a `site` step.
+  secrets('secrets'),
+
+  /// Drives one website the app declares (`sites:` in litestore.yaml), in a
+  /// web view the host shows, for a site that has no API. Asks the user once.
+  site('site', asksUser: true),
+
   deviceInfo('device.info');
 
   const Feature(this.id, {this.asksUser = false});
@@ -116,4 +126,9 @@ const Map<String, Feature?> bridgeMethods = {
   'notifications.cancel': Feature.notifications,
   'biometric.confirm': Feature.biometric,
   'contacts.pick': Feature.contactsPick,
+  'secrets.set': Feature.secrets,
+  'secrets.remove': Feature.secrets,
+  'secrets.keys': Feature.secrets,
+  'site.run': Feature.site,
+  'site.signOut': Feature.site,
 };

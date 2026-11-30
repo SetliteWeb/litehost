@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'errors.dart';
 import 'feature.dart';
 import 'json.dart';
+import 'models.dart';
 import 'transport.dart';
 
 typedef MockHandler = FutureOr<Object?> Function(Map<String, Object?> params);
@@ -79,6 +80,14 @@ class MockHost implements HostTransport {
 
   /// What `storage.*` holds.
   final Map<String, String> storage = {};
+
+  /// What `secrets.*` holds (values never leave the host).
+  final Map<String, String> secrets = {};
+
+  /// What `site.run` answers; override it for tests. Gets the call params
+  /// (origin, steps, …). Default: every step "ran", no reads.
+  SiteResult Function(Map<String, Object?> params) siteResponder =
+      (p) => const SiteResult(ok: true, url: 'https://example.com/', reads: {});
 
   /// Shown or scheduled notifications by id (their params).
   final Map<String, Map<String, Object?>> notifications = {};
@@ -437,6 +446,29 @@ class MockHost implements HostTransport {
       storage.clear();
       return null;
     });
+    handle('secrets.set', (p) {
+      secrets[asString(p['key'])] = asString(p['value']);
+      return null;
+    });
+    handle('secrets.remove', (p) => secrets.remove(asString(p['key'])));
+    handle('secrets.keys', (_) => secrets.keys.toList());
+    handle('site.run', (p) {
+      // Like the host: a step naming a missing secret fails the task.
+      for (final s in asList(p['steps'])) {
+        final step = asMap(s) ?? const {};
+        if (step['op'] == 'fillSecret' &&
+            !secrets.containsKey('${step['b']}')) {
+          return const SiteResult(
+            ok: false,
+            url: '',
+            reads: {},
+            message: 'No secret stored under that key.',
+          ).toJson();
+        }
+      }
+      return siteResponder(p).toJson();
+    });
+    handle('site.signOut', (_) => null);
     handle(
       'device.info',
       (_) => {

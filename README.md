@@ -107,6 +107,8 @@ The output in `build/litestore/` is what you upload to LiteStore.
 | `LiteHost.share()` / `openUrl()` | `share` / `open.url` | no |
 | `LiteHost.haptics()` / `keepScreenOn()` | `haptics` / `screen.keepOn` | no |
 | `LiteHost.storage.*` | `storage` | no |
+| `LiteHost.secrets.set()/remove()/keys()/has()` | `secrets` | no |
+| `LiteHost.site.run()/signOut()` | `site` | yes |
 | `LiteHost.device.info()` | `device.info` | no |
 | `LiteHost.links.create(path)` | `links` | no |
 | `LiteHost.notifications.show()/schedule()/cancel()` | `notifications` | yes |

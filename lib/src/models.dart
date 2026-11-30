@@ -605,3 +605,96 @@ class Screenshot {
   final int width;
   final int height;
 }
+
+/// One step of a `LiteHost.site.run` task. Steps run in order on the site's
+/// own page, in a web view the host shows; your app's code never sees the
+/// page, and `fillSecret` types a stored secret the app can't read.
+class SiteStep {
+  const SiteStep._(this.op, [this.a, this.b]);
+
+  final String op;
+  final String? a;
+  final String? b;
+
+  /// Go to [path] (a path like `/account/login`, or a full https URL on the
+  /// task's own origin).
+  factory SiteStep.goto(String path) => SiteStep._('goto', path);
+
+  /// Type [text] into the first element matching the CSS [selector].
+  factory SiteStep.fill(String selector, String text) =>
+      SiteStep._('fill', selector, text);
+
+  /// Type the stored secret [key] into [selector]. The value is read from
+  /// the host's encrypted store and never passes through your app.
+  factory SiteStep.fillSecret(String selector, String key) =>
+      SiteStep._('fillSecret', selector, key);
+
+  /// Click the first element matching [selector].
+  factory SiteStep.click(String selector) => SiteStep._('click', selector);
+
+  /// Wait until an element matching [selector] is present.
+  factory SiteStep.waitFor(String selector) => SiteStep._('waitFor', selector);
+
+  /// Wait until the page's visible text contains [text].
+  factory SiteStep.waitForText(String text) =>
+      SiteStep._('waitForText', text);
+
+  /// Read the trimmed text of [selector] into [SiteResult.reads] under
+  /// [name].
+  factory SiteStep.read(String name, String selector) =>
+      SiteStep._('read', name, selector);
+
+  /// Wait [ms] milliseconds.
+  factory SiteStep.waitMs(int ms) => SiteStep._('waitMs', '$ms');
+
+  Map<String, Object?> toJson() => {
+    'op': op,
+    if (a != null) 'a': a,
+    if (b != null) 'b': b,
+  };
+}
+
+/// The outcome of a `LiteHost.site.run` task.
+class SiteResult {
+  const SiteResult({
+    required this.ok,
+    required this.url,
+    required this.reads,
+    this.failedStep,
+    this.message,
+  });
+
+  factory SiteResult.fromJson(Map<String, Object?> j) => SiteResult(
+    ok: j['ok'] == true,
+    url: asString(j['url']),
+    reads: {
+      for (final e in (asMap(j['reads']) ?? const {}).entries)
+        e.key: '${e.value}',
+    },
+    failedStep: (j['failedStep'] as num?)?.toInt(),
+    message: asNullableString(j['message']),
+  );
+
+  /// Every step ran without error.
+  final bool ok;
+
+  /// The page's final URL.
+  final String url;
+
+  /// Values collected by [SiteStep.read], keyed by the name you gave.
+  final Map<String, String> reads;
+
+  /// The index of the step that failed, if any.
+  final int? failedStep;
+
+  /// What went wrong (a timeout, a missing element), if any.
+  final String? message;
+
+  Map<String, Object?> toJson() => {
+    'ok': ok,
+    'url': url,
+    'reads': reads,
+    if (failedStep != null) 'failedStep': failedStep,
+    if (message != null) 'message': message,
+  };
+}

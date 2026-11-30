@@ -160,6 +160,69 @@ void main() {
     );
   });
 
+  test('secrets can be set and listed but never read back', () async {
+    await LiteHost.secrets.set('login.pass', 'x');
+    await LiteHost.secrets.set('login.user', 'y');
+    expect(
+      await LiteHost.secrets.keys(),
+      containsAll(['login.pass', 'login.user']),
+    );
+    expect(await LiteHost.secrets.has('login.pass'), isTrue);
+    // The value is held only on the host side; the API offers no way back.
+    expect(mock.secrets['login.pass'], 'x');
+    await LiteHost.secrets.remove('login.pass');
+    expect(await LiteHost.secrets.has('login.pass'), isFalse);
+  });
+
+  test('site.run runs steps, reads results, hides the secret value', () async {
+    await LiteHost.secrets.set('login.pass', 'stored-only-on-host');
+    mock.siteResponder = (p) => const SiteResult(
+      ok: true,
+      url: 'https://site.test/done',
+      reads: {'status': 'Done'},
+    );
+    final r = await LiteHost.site.run(
+      origin: 'https://site.test',
+      reason: 'Sign in',
+      steps: [
+        SiteStep.goto('/login'),
+        SiteStep.fill('#user', 'user-1'),
+        SiteStep.fillSecret('#pass', 'login.pass'),
+        SiteStep.click('#btn'),
+        SiteStep.waitForText('Welcome'),
+        SiteStep.read('status', '.msg'),
+      ],
+    );
+    expect(r.ok, isTrue);
+    expect(r.reads['status'], 'Done');
+    // The call carries the secret's KEY, never its value.
+    final sent = mock.calls.firstWhere((c) => c.$1 == 'site.run').$2;
+    expect(sent.toString(), isNot(contains('stored-only-on-host')));
+    expect(sent['reason'], 'Sign in');
+  });
+
+  test('site.run fails when a step names a missing secret', () async {
+    final r = await LiteHost.site.run(
+      origin: 'https://site.test',
+      steps: [SiteStep.fillSecret('#pass', 'absent')],
+    );
+    expect(r.ok, isFalse);
+    expect(r.message, isNotNull);
+  });
+
+  test('secrets and site are enforced like other features', () async {
+    LiteHost.useMock(mock = MockHost(declared: {Feature.storage}));
+    await expectLater(
+      LiteHost.secrets.keys(),
+      throwsHost(LiteHostError.undeclared),
+    );
+    LiteHost.useMock(mock = MockHost(denied: {Feature.site}));
+    await expectLater(
+      LiteHost.site.run(origin: 'https://site.test', steps: const []),
+      throwsHost(LiteHostError.denied),
+    );
+  });
+
   test('profile shares only allowed fields', () async {
     LiteHost.useMock(mock = MockHost(denied: {Feature.profilePhone}));
     final p = await LiteHost.profile.get({

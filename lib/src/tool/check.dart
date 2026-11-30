@@ -33,6 +33,8 @@ const _byApi = {
   'haptics': Feature.haptics,
   'keepScreenOn': Feature.keepScreenOn,
   'storage': Feature.storage,
+  'secrets': Feature.secrets,
+  'site': Feature.site,
   'device': Feature.deviceInfo,
   'links': Feature.links,
   'notifications': Feature.notifications,

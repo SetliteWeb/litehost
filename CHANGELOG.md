@@ -1,3 +1,23 @@
+## 1.7.0
+
+For SetLiteWeb 1.6.24+:
+
+- Feature `secrets`: `LiteHost.secrets.set / remove / keys / has` keep small
+  secrets encrypted on the phone (Android Keystore / iOS Keychain). The app
+  can set, remove and list keys but never read a value back — a value is used
+  only by naming its key in a `site` step, so a stored password is typed into
+  a site by the host and never passes through the app.
+- Feature `site`: `LiteHost.site.run` drives one website the app declares
+  (`sites:` in litestore.yaml) in a web view the host shows, for a site with
+  no API. Steps (`SiteStep.goto / fill / fillSecret / click / waitFor /
+  waitForText / read / waitMs`) run on the site's real pages, so the site's
+  own code does its login and encryption; `SiteResult` returns the collected
+  reads and the final URL. `LiteHost.site.signOut(origin)` clears its cookies.
+  Asks the user once.
+- `MockHost` answers `secrets.*` from an in-memory map (values never leave the
+  host) and `site.run` from an overridable `siteResponder`; a step naming a
+  missing secret fails the task. `litehost:check` knows `secrets` and `site`.
+
 ## 1.6.0
 
 For SetLiteWeb 1.6.16+:

@@ -76,6 +76,8 @@ abstract final class LiteHost {
   static const sms = SmsApi._();
   static const screen = ScreenApi._();
   static const pip = PipApi._();
+  static const secrets = SecretsApi._();
+  static const site = SiteApi._();
 
   /// Opens the phone's share sheet.
   static Future<void> share(String text, {String? subject}) =>
@@ -479,6 +481,66 @@ class StorageApi {
 
   Future<void> setJson(String key, Object? value) =>
       set(key, jsonEncode(value));
+}
+
+/// Small secrets kept encrypted on THIS phone (Android Keystore / iOS
+/// Keychain), for your app only. You can set, remove and list the keys,
+/// but NEVER read a value back — a value is used only by naming its key in
+/// [SiteStep.fillSecret], so a password you store is typed into a site by
+/// the host and never passes through your app. Cleared if the user removes
+/// the app or the app's data.
+class SecretsApi {
+  const SecretsApi._();
+
+  /// Stores [value] under [key], replacing any earlier value.
+  Future<void> set(String key, String value) =>
+      _call('secrets.set', {'key': key, 'value': value});
+
+  Future<void> remove(String key) => _call('secrets.remove', {'key': key});
+
+  /// The keys stored (never the values).
+  Future<List<String>> keys() async => [
+    for (final k in asList(await _call('secrets.keys'))) '$k',
+  ];
+
+  /// Whether a secret is stored under [key].
+  Future<bool> has(String key) async => (await keys()).contains(key);
+}
+
+/// Drives one website your app declares, for a site that offers no API.
+/// The steps run on the site's real pages in a web view the host shows, so
+/// the site's own code does its login and encryption; your app never holds
+/// the page or a secret. The host keeps the site's cookies between runs, so
+/// a sign-in lasts until the site signs the user out.
+class SiteApi {
+  const SiteApi._();
+
+  /// Runs [steps] on [origin] (which your app must list under `sites:` in
+  /// litestore.yaml). [timeout] caps the whole task. [visible] shows the
+  /// web view — use it the first time so the user can finish anything the
+  /// site asks for (a one-time code, a captcha); otherwise it runs
+  /// off-screen. [reason] is shown in the host's one-time consent sheet.
+  Future<SiteResult> run({
+    required String origin,
+    required List<SiteStep> steps,
+    Duration timeout = const Duration(seconds: 60),
+    bool visible = false,
+    String? reason,
+  }) async => SiteResult.fromJson(
+    asMap(
+          await _call('site.run', {
+            'origin': origin,
+            'steps': [for (final s in steps) s.toJson()],
+            'timeoutMs': timeout.inMilliseconds,
+            'visible': visible,
+          }, reason),
+        ) ??
+        const {},
+  );
+
+  /// Clears the saved cookies for [origin] (signs the user out of it).
+  Future<void> signOut(String origin) =>
+      _call('site.signOut', {'origin': origin});
 }
 
 class DeviceApi {
