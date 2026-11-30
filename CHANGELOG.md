@@ -1,3 +1,12 @@
+## 1.7.1
+
+For SetLiteWeb 1.6.24+:
+
+- `litestore.yaml` `sites:` (a list of https origins) is carried into the
+  bundle manifest and validated, so an app using the `site` feature declares
+  which sites it may drive. `litehost:check` warns when `site` is declared with
+  no `sites:`.
+
 ## 1.7.0
 
 For SetLiteWeb 1.6.24+:
