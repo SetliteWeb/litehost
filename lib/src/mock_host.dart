@@ -86,8 +86,27 @@ class MockHost implements HostTransport {
 
   /// What `site.run` answers; override it for tests. Gets the call params
   /// (origin, steps, …). Default: every step "ran", no reads.
-  SiteResult Function(Map<String, Object?> params) siteResponder =
-      (p) => const SiteResult(ok: true, url: 'https://example.com/', reads: {});
+  SiteResult Function(Map<String, Object?> params) siteResponder = (p) =>
+      const SiteResult(ok: true, url: 'https://example.com/', reads: {});
+
+  /// Whether the user allowed push (what `push.enable` answers).
+  bool pushAllowed = true;
+
+  /// Push currently on for this app.
+  bool pushEnabled = false;
+
+  /// What `payments.pay` answers; override it for tests. Gets the payment
+  /// id. Default: paid, with a made-up receipt.
+  PaymentResult Function(String paymentId) paymentResponder = (id) =>
+      PaymentResult(
+        paymentId: id,
+        status: PaymentStatus.succeeded,
+        receipt: 'MOCK${id.hashCode.abs() % 1000000}',
+      );
+
+  /// Delivers [message] to `LiteHost.push.onMessage`, as if your server
+  /// pushed it while the app is open.
+  void push(PushMessage message) => emit('push.message', message.toJson());
 
   /// Shown or scheduled notifications by id (their params).
   final Map<String, Map<String, Object?>> notifications = {};
@@ -469,6 +488,19 @@ class MockHost implements HostTransport {
       return siteResponder(p).toJson();
     });
     handle('site.signOut', (_) => null);
+    handle('push.enable', (_) {
+      pushEnabled = pushAllowed;
+      return {'enabled': pushEnabled};
+    });
+    handle('push.disable', (_) {
+      pushEnabled = false;
+      return null;
+    });
+    handle('push.status', (_) => {'enabled': pushEnabled});
+    handle(
+      'payments.pay',
+      (p) => paymentResponder(asString(p['paymentId'])).toJson(),
+    );
     handle(
       'device.info',
       (_) => {

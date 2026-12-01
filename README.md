@@ -114,8 +114,25 @@ The output in `build/litestore/` is what you upload to LiteStore.
 | `LiteHost.notifications.show()/schedule()/cancel()` | `notifications` | yes |
 | `LiteHost.biometric.confirm(reason)` | `biometric` | no (phone's own prompt) |
 | `LiteHost.contacts.pick()` | `contacts.pick` | no (user picks one) |
+| `LiteHost.push.enable()/disable()/isEnabled()/onMessage` | `push` | yes (your server sends; see below) |
+| `LiteHost.payments.pay(paymentId)` | `payments` | no (SetLiteWeb's own payment sheet) |
 
 Events: `LiteHost.onPause`, `onResume`, `onLink`.
+
+### Push and payments need your server
+
+Both are driven by your app's own server, signed with the API key and secret
+SetLiteWeb gives you (header `X-LiteStore-Key`, timestamp, nonce and an
+HMAC-SHA256 signature; see the SetLiteWeb developer guide).
+
+- **Push:** call `LiteHost.push.enable()` once in the app; your server then
+  `POST`s to `/api/litestore/v1/apps/{appId}/push` with the user ids (`sub`
+  of `LiteHost.auth.token`), a title and body, and a `path` to open.
+- **Payments:** your server creates the payment (`POST
+  /api/litestore/v1/apps/{appId}/payments`, amount and reference), gives
+  the `paymentId` to the page, and the page calls
+  `LiteHost.payments.pay(paymentId)`. Trust only your server's webhook or
+  `GET` of the payment, never the page's result.
 
 Plain web features (audio/video playback, IndexedDB, `navigator.onLine`,
 device motion, speech synthesis…) work as in any browser and don't need

@@ -636,8 +636,7 @@ class SiteStep {
   factory SiteStep.waitFor(String selector) => SiteStep._('waitFor', selector);
 
   /// Wait until the page's visible text contains [text].
-  factory SiteStep.waitForText(String text) =>
-      SiteStep._('waitForText', text);
+  factory SiteStep.waitForText(String text) => SiteStep._('waitForText', text);
 
   /// Read the trimmed text of [selector] into [SiteResult.reads] under
   /// [name].
@@ -696,5 +695,102 @@ class SiteResult {
     'reads': reads,
     if (failedStep != null) 'failedStep': failedStep,
     if (message != null) 'message': message,
+  };
+}
+
+/// A push your app's server sent, delivered while the app is open
+/// (`LiteHost.push.onMessage`). When the app is closed the phone shows it
+/// as a notification instead; tapping it opens the app at [path].
+class PushMessage {
+  const PushMessage({
+    required this.id,
+    required this.title,
+    required this.body,
+    this.path = '',
+    this.data = const {},
+    this.highPriority = false,
+  });
+
+  factory PushMessage.fromJson(Map<String, Object?> j) => PushMessage(
+    id: asString(j['id']),
+    title: asString(j['title']),
+    body: asString(j['body']),
+    path: asString(j['path']),
+    data: asMap(j['data']) ?? const {},
+    highPriority: j['priority'] == 'high',
+  );
+
+  final String id;
+  final String title;
+  final String body;
+
+  /// The page your server named, '' when none.
+  final String path;
+
+  /// The JSON object your server sent as `data`.
+  final Map<String, Object?> data;
+  final bool highPriority;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'body': body,
+    'path': path,
+    'data': data,
+    'priority': highPriority ? 'high' : 'normal',
+  };
+}
+
+/// How a payment ended, from the phone's side.
+enum PaymentStatus {
+  /// Paid; [PaymentResult.receipt] is the M-Pesa receipt.
+  succeeded,
+
+  /// M-Pesa declined it (wrong PIN, not enough money, …).
+  failed,
+
+  /// The user closed the sheet or cancelled the M-Pesa prompt.
+  cancelled,
+
+  /// No answer yet when the sheet closed: ask your server.
+  pending;
+
+  static PaymentStatus fromId(String id) => switch (id) {
+    'succeeded' => PaymentStatus.succeeded,
+    'failed' || 'expired' => PaymentStatus.failed,
+    'cancelled' => PaymentStatus.cancelled,
+    _ => PaymentStatus.pending,
+  };
+}
+
+/// What `LiteHost.payments.pay` returns. Use it to update your screen;
+/// your server must still trust only its webhook or `GET` of the payment.
+class PaymentResult {
+  const PaymentResult({
+    required this.paymentId,
+    required this.status,
+    this.receipt,
+    this.message,
+  });
+
+  factory PaymentResult.fromJson(Map<String, Object?> j) => PaymentResult(
+    paymentId: asString(j['paymentId']),
+    status: PaymentStatus.fromId(asString(j['status'])),
+    receipt: asNullableString(j['receipt']),
+    message: asNullableString(j['message']),
+  );
+
+  final String paymentId;
+  final PaymentStatus status;
+  final String? receipt;
+
+  /// Why it failed, in words for the user, when there's one.
+  final String? message;
+
+  Map<String, Object?> toJson() => {
+    'paymentId': paymentId,
+    'status': status.name,
+    'receipt': ?receipt,
+    'message': ?message,
   };
 }

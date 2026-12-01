@@ -1,3 +1,20 @@
+## 1.8.0
+
+For SetLiteWeb 1.6.25+ (and the SetLiteWeb server API for mini apps):
+
+- Feature `push` (asks the user): `LiteHost.push.enable / disable /
+  isEnabled` and `LiteHost.push.onMessage`. Your app's server sends push
+  notifications with its API key; they reach the user even when the app is
+  closed (shown under your app's name, opening it at the push's path).
+- Feature `payments`: `LiteHost.payments.pay(paymentId)` opens SetLiteWeb's
+  own payment sheet for a payment your server created (the server sets the
+  amount, the page can't). Returns a `PaymentResult` (`succeeded`, `failed`,
+  `cancelled`, `pending` and the M-Pesa receipt); your server trusts only
+  its webhook or its own `GET` of the payment.
+- `MockHost`: `pushAllowed`, `pushEnabled`, `push(PushMessage)` to deliver a
+  push to the open app, and `paymentResponder`. `litehost:check` knows
+  `push` and `payments`.
+
 ## 1.7.1
 
 For SetLiteWeb 1.6.24+:

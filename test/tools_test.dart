@@ -37,7 +37,10 @@ void main() {
         'requires: [site]\nsites: [https://example.com/login, https://b.test:8443]',
       );
       expect(m.errors(), isEmpty);
-      expect(m.toJson()['sites'], ['https://example.com', 'https://b.test:8443']);
+      expect(m.toJson()['sites'], [
+        'https://example.com',
+        'https://b.test:8443',
+      ]);
       // site declared but no sites -> a warning.
       final noSites = LiteStoreManifest.parse(
         'id: a.b\nname: A\nversion: 1.0.0\nrequires: [site]',

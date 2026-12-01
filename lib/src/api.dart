@@ -78,6 +78,8 @@ abstract final class LiteHost {
   static const pip = PipApi._();
   static const secrets = SecretsApi._();
   static const site = SiteApi._();
+  static const push = PushApi._();
+  static const payments = PaymentsApi._();
 
   /// Opens the phone's share sheet.
   static Future<void> share(String text, {String? subject}) =>
@@ -772,4 +774,43 @@ class PipApi {
 
   /// Shrink automatically when the user leaves (off when your app closes).
   Future<void> auto(bool on) => _call('pip.auto', {'on': on});
+}
+
+/// Push notifications from your app's server (feature `push`, asks the
+/// user). Your server sends them with its API key; see the developer guide.
+class PushApi {
+  const PushApi._();
+
+  /// Asks the user to allow push from your app (once; later calls just
+  /// answer). True if allowed. Your server can then reach them by their
+  /// app user id (`sub` of `LiteHost.auth.token`).
+  Future<bool> enable({String? reason}) async =>
+      asMap(await _call('push.enable', const {}, reason))?['enabled'] == true;
+
+  /// Stops push from your app for this user.
+  Future<void> disable() => _call('push.disable');
+
+  /// Whether the user allows push from your app.
+  Future<bool> isEnabled() async =>
+      asMap(await _call('push.status'))?['enabled'] == true;
+
+  /// Pushes that arrive while your app is open (no notification is shown
+  /// then). A push that opened the app arrives as a link
+  /// (`LiteHost.onLink`) to its path instead.
+  Stream<PushMessage> get onMessage => LiteHost.transport
+      .on('push.message')
+      .map((d) => PushMessage.fromJson(asMap(d) ?? const {}));
+}
+
+/// M-Pesa payments (feature `payments`). Your server creates the payment
+/// (amount, reference) with its API key; the page only passes its id here.
+class PaymentsApi {
+  const PaymentsApi._();
+
+  /// Opens SetLiteWeb's payment sheet for [paymentId]: the user sees your
+  /// app, the amount and their M-Pesa number, taps Pay and enters their PIN
+  /// in the M-Pesa prompt. Completes when the sheet closes.
+  Future<PaymentResult> pay(String paymentId) async => PaymentResult.fromJson(
+    asMap(await _call('payments.pay', {'paymentId': paymentId})) ?? const {},
+  );
 }

@@ -80,7 +80,8 @@ class LiteStoreManifest {
       sites: () {
         final v = doc['sites'];
         if (v == null) return const <String>[];
-        if (v is! YamlList) throw const FormatException('"sites" must be a list.');
+        if (v is! YamlList)
+          throw const FormatException('"sites" must be a list.');
         return [for (final e in v) '$e'.trim()];
       }(),
       minBridgeVersion: doc['minBridgeVersion'] is int

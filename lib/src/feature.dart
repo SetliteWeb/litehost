@@ -51,6 +51,14 @@ enum Feature {
   /// web view the host shows, for a site that has no API. Asks the user once.
   site('site', asksUser: true),
 
+  /// Push notifications from your app's server, reaching the user even
+  /// when the app is closed. Asks the user once (`LiteHost.push.enable`).
+  push('push', asksUser: true),
+
+  /// M-Pesa payments your app's server created; the user confirms each in
+  /// SetLiteWeb's own payment sheet (`LiteHost.payments.pay`).
+  payments('payments'),
+
   deviceInfo('device.info');
 
   const Feature(this.id, {this.asksUser = false});
@@ -131,4 +139,8 @@ const Map<String, Feature?> bridgeMethods = {
   'secrets.keys': Feature.secrets,
   'site.run': Feature.site,
   'site.signOut': Feature.site,
+  'push.enable': Feature.push,
+  'push.disable': Feature.push,
+  'push.status': Feature.push,
+  'payments.pay': Feature.payments,
 };

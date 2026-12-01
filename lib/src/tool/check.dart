@@ -35,6 +35,8 @@ const _byApi = {
   'storage': Feature.storage,
   'secrets': Feature.secrets,
   'site': Feature.site,
+  'push': Feature.push,
+  'payments': Feature.payments,
   'device': Feature.deviceInfo,
   'links': Feature.links,
   'notifications': Feature.notifications,

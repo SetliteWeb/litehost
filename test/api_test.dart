@@ -372,4 +372,74 @@ void main() {
     expect(e.error, LiteHostError.failed);
     expect(e.toString(), contains('tooHot'));
   });
+
+  test('push: enable, status, disable and messages while open', () async {
+    expect(await LiteHost.push.isEnabled(), isFalse);
+    expect(await LiteHost.push.enable(reason: 'Ride updates'), isTrue);
+    expect(await LiteHost.push.isEnabled(), isTrue);
+    expect(mock.calls.last.$1, 'push.status');
+    final got = LiteHost.push.onMessage.first;
+    mock.push(
+      const PushMessage(
+        id: 'psh_1',
+        title: 'Driver arrived',
+        body: 'Your driver is outside',
+        path: '/rides/8812',
+        data: {'rideId': '8812'},
+        highPriority: true,
+      ),
+    );
+    final m = await got;
+    expect(m.title, 'Driver arrived');
+    expect(m.path, '/rides/8812');
+    expect(m.data['rideId'], '8812');
+    expect(m.highPriority, isTrue);
+    await LiteHost.push.disable();
+    expect(await LiteHost.push.isEnabled(), isFalse);
+    mock.pushAllowed = false;
+    expect(await LiteHost.push.enable(), isFalse, reason: 'the user said no');
+  });
+
+  test('payments.pay passes only the id and returns the result', () async {
+    final r = await LiteHost.payments.pay('pay_abc');
+    expect(r.paymentId, 'pay_abc');
+    expect(r.status, PaymentStatus.succeeded);
+    expect(r.receipt, isNotNull);
+    expect(mock.calls.last.$1, 'payments.pay');
+    expect(mock.calls.last.$2, {'paymentId': 'pay_abc'});
+    mock.paymentResponder = (id) => PaymentResult(
+      paymentId: id,
+      status: PaymentStatus.cancelled,
+      message: 'You cancelled the M-Pesa prompt.',
+    );
+    final c = await LiteHost.payments.pay('pay_def');
+    expect(c.status, PaymentStatus.cancelled);
+    expect(c.receipt, isNull);
+    expect(PaymentStatus.fromId('expired'), PaymentStatus.failed);
+    expect(PaymentStatus.fromId('created'), PaymentStatus.pending);
+  });
+
+  test('push and payments are enforced like other features', () async {
+    LiteHost.useMock(mock = MockHost(declared: {Feature.storage}));
+    expect(
+      () => LiteHost.push.enable(),
+      throwsA(
+        isA<LiteHostException>().having(
+          (e) => e.error,
+          'error',
+          LiteHostError.undeclared,
+        ),
+      ),
+    );
+    expect(
+      () => LiteHost.payments.pay('pay_x'),
+      throwsA(
+        isA<LiteHostException>().having(
+          (e) => e.error,
+          'error',
+          LiteHostError.undeclared,
+        ),
+      ),
+    );
+  });
 }
