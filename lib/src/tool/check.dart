@@ -17,7 +17,7 @@ class FeatureUse {
 
 final _call = RegExp(r'LiteHost\s*\.\s*(\w+)(?:\s*\.\s*(\w+))?');
 final _profileField = RegExp(
-  r'ProfileField\s*\.\s*(name|phone|email|values)\b',
+  r'ProfileField\s*\.\s*(name|phone|email|photo|values)\b',
 );
 
 const _byApi = {

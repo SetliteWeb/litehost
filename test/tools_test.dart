@@ -96,6 +96,17 @@ final e = ProfileField.values;
     expect(r.ok, isFalse);
   });
 
+  test('check sees ProfileField.photo as profile.photo', () {
+    final lib = Directory('${tmp.path}/lib')..createSync();
+    File('${lib.path}/main.dart').writeAsStringSync('''
+final p = LiteHost.profile.get({ProfileField.photo});
+''');
+    expect(
+      {for (final u in scanUses(lib)) u.feature.id},
+      contains('profile.photo'),
+    );
+  });
+
   test('account is a requirement, never unused or unknown', () {
     final m = LiteStoreManifest.parse("""
 id: com.example.club

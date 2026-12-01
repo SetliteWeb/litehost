@@ -1,3 +1,8 @@
+## 1.8.1
+
+- `litehost:check` now sees `ProfileField.photo` as a use of
+  `profile.photo` (it reported the feature as declared but unused).
+
 ## 1.8.0
 
 For SetLiteWeb 1.6.25+ (and the SetLiteWeb server API for mini apps):
